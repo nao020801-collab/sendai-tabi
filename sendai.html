@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>仙台旅行のしおり</title>
+  <link href="https://fonts.googleapis.com/css2?family=Kaisei+Opti:wght@400;700&family=Noto+Sans+JP:wght@300;400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --pink: #e85d75;
+      --pink-light: #fff1f2;
+      --text: #333;
+      --muted: #888;
+      --bg: #fff7ed;
+      --shadow: 0 8px 24px rgba(232,93,117,0.13);
+      --radius: 22px;
+    }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family: 'Noto Sans JP', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+    #cover {
+      min-height: 100vh;
+      background: linear-gradient(rgba(0,0,0,0.12), rgba(0,0,0,0.28)), linear-gradient(135deg, #f8cdda, #fbc2eb, #a6c1ee);
+      background-size: cover; background-position: center;
+      display: flex; align-items: center; justify-content: center; padding: 24px;
+    }
+    .cover-card {
+      width: 100%; max-width: 480px; background: rgba(255,255,255,0.88); backdrop-filter: blur(16px);
+      border-radius: 36px; padding: 36px 28px; text-align: center;
+      box-shadow: 0 16px 48px rgba(0,0,0,0.18);
+    }
+    .cover-title { font-family: 'Kaisei Opti', serif; font-size: 52px; line-height: 1.2; color: var(--pink); margin-bottom: 18px; letter-spacing: 0.1em; }
+    .cover-icon { font-size: 52px; margin-bottom: 14px; }
+    .photo-btn { display: block; width: 100%; background: var(--pink-light); border: 2px dashed var(--pink); color: var(--pink); padding: 14px; border-radius: 18px; font-weight: bold; margin-bottom: 8px; cursor: pointer; }
+    #photoInput { display: none; }
+    .photo-text { font-size: 12px; color: #999; margin-bottom: 16px; }
+    .trip-info { background: white; border-radius: 16px; padding: 12px 14px; margin-bottom: 20px; }
+    .trip-info-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .trip-info-row:last-child { margin-bottom: 0; }
+    .trip-info-input { flex: 1; border: 1.5px solid #fbc2d6; border-radius: 8px; padding: 5px 8px; font-size: 14px; outline: none; font-family: 'Noto Sans JP', sans-serif; color: var(--text); }
+    .trip-info-input:focus { border-color: var(--pink); }
+    .open-btn { width: 100%; border: none; background: var(--pink); color: white; padding: 16px; border-radius: 999px; font-size: 16px; font-weight: bold; cursor: pointer; }
+
+    .app { width: 100%; min-height: 100vh; padding-bottom: 80px; display: none; }
+    .app.active { display: block; }
+
+    .hero {
+      position: relative; overflow: hidden; min-height: 500px;
+      background: linear-gradient(135deg, #ff9a9e 0%, #fad0c4 60%, #fbc2eb 100%);
+      background-size: cover; background-position: center; background-repeat: no-repeat;
+      border-radius: 0 0 48px 48px; display: flex; align-items: flex-end; padding: 40px 48px 44px;
+    }
+    .hero-overlay { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,0.5) 0%, rgba(0,0,0,0.1) 60%, transparent 100%); border-radius: 0 0 48px 48px; }
+    .hero-content { position: relative; z-index: 1; flex: 1; color: white; }
+    .hero h1 { font-family: 'Kaisei Opti', serif; font-size: 38px; margin-bottom: 6px; text-shadow: 0 2px 12px rgba(0,0,0,0.3); }
+    .hero p { font-size: 14px; opacity: 0.92; text-shadow: 0 1px 6px rgba(0,0,0,0.3); }
+    .hero-btns { position: absolute; top: 20px; right: 24px; z-index: 2; display: flex; gap: 8px; }
+    .hero-btn { background: rgba(255,255,255,0.22); backdrop-filter: blur(8px); border: 1.5px solid rgba(255,255,255,0.5); color: white; padding: 8px 14px; border-radius: 999px; font-size: 12px; cursor: pointer; }
+    .hero-btn:hover { background: rgba(255,255,255,0.35); }
+    #heroBgInput { display: none; }
+
+    .section { padding: 28px 32px 0; display: none; }
+    .section.active { display: block; }
+
+    .card { background: white; border-radius: var(--radius); padding: 24px 28px; margin-bottom: 20px; box-shadow: var(--shadow); }
+    .card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+    .card-header h2 { color: var(--pink); font-size: 18px; }
+    .edit-toggle-btn { background: var(--pink-light); color: var(--pink); border: none; border-radius: 999px; padding: 6px 16px; font-size: 12px; font-weight: bold; cursor: pointer; }
+
+    .info-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; }
+    .info-box { background: var(--pink-light); border-radius: 16px; padding: 16px 14px; }
+    .info-box-label { font-size: 11px; color: var(--muted); margin-bottom: 6px; }
+    .info-box-value { font-size: 15px; font-weight: 600; color: var(--text); line-height: 1.4; }
+    .info-box-input { width: 100%; border: 1.5px solid #fbc2d6; border-radius: 10px; padding: 7px 10px; font-size: 14px; font-weight: 600; font-family: 'Noto Sans JP', sans-serif; outline: none; background: white; margin-top: 2px; }
+    .info-box-input:focus { border-color: var(--pink); }
+    .save-info-btn { margin-top: 18px; background: var(--pink); color: white; border: none; border-radius: 999px; padding: 11px 32px; font-size: 13px; font-weight: bold; cursor: pointer; }
+
+    .info-view { display: block; }
+    .info-view.hidden { display: none; }
+    .info-edit { display: none; }
+    .info-edit.active { display: block; }
+
+    /* スケジュール */
+    .schedule-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .timeline-item { padding: 14px; background: var(--pink-light); border-radius: 16px; position: relative; }
+    .timeline-item-view { display: flex; gap: 12px; align-items: flex-start; }
+    .timeline-item-edit { display: none; flex-direction: column; gap: 8px; }
+    .timeline-item.editing .timeline-item-view { display: none; }
+    .timeline-item.editing .timeline-item-edit { display: flex; }
+    .time-col { min-width: 52px; text-align: center; }
+    .time { color: var(--pink); font-weight: bold; font-size: 13px; }
+    .place { font-weight: bold; font-size: 14px; }
+    .memo { font-size: 12px; color: #666; margin-top: 3px; }
+    .item-btns { position: absolute; top: 8px; right: 8px; display: flex; gap: 4px; }
+    .edit-btn, .del-btn { background: none; border: none; font-size: 14px; cursor: pointer; color: #ccc; padding: 2px 4px; }
+    .edit-btn:hover { color: var(--pink); }
+    .del-btn:hover { color: var(--pink); }
+    .timeline-edit-input { border: 1.5px solid #fbc2d6; border-radius: 8px; padding: 6px 10px; font-size: 13px; font-family: 'Noto Sans JP', sans-serif; outline: none; width: 100%; }
+    .timeline-edit-input:focus { border-color: var(--pink); }
+    .edit-save-btn { background: var(--pink); color: white; border: none; border-radius: 999px; padding: 7px 18px; font-size: 12px; font-weight: bold; cursor: pointer; align-self: flex-start; }
+    .edit-cancel-btn { background: white; color: var(--pink); border: 2px solid var(--pink); border-radius: 999px; padding: 6px 14px; font-size: 12px; font-weight: bold; cursor: pointer; }
+
+    .add-schedule-form { display: none; flex-direction: column; gap: 10px; margin-top: 14px; background: #fff9f9; border-radius: 16px; padding: 16px; max-width: 500px; }
+    .add-schedule-form.open { display: flex; }
+    .add-schedule-form input, .add-schedule-form textarea { border: 1.5px solid #fbc2d6; border-radius: 10px; padding: 9px 12px; font-size: 13px; font-family: 'Noto Sans JP', sans-serif; outline: none; }
+    .add-schedule-form input:focus, .add-schedule-form textarea:focus { border-color: var(--pink); }
+    .add-schedule-form textarea { resize: vertical; min-height: 60px; }
+    .form-row { display: flex; gap: 8px; }
+    .btn-pink { background: var(--pink); color: white; border: none; border-radius: 999px; padding: 10px 22px; font-size: 13px; font-weight: bold; cursor: pointer; }
+    .btn-outline { background: white; color: var(--pink); border: 2px solid var(--pink); border-radius: 999px; padding: 9px 20px; font-size: 13px; font-weight: bold; cursor: pointer; }
+    .toggle-add-btn { margin-top: 8px; background: white; color: var(--pink); border: 2px dashed var(--pink); border-radius: 14px; padding: 10px 20px; font-size: 13px; cursor: pointer; }
+
+    .checklist-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin-bottom: 16px; }
+    .check-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; background: var(--pink-light); border-radius: 14px; }
+    .check-row.done .check-label { text-decoration: line-through; color: #bbb; }
+    .check-label { font-size: 14px; }
+    .check-circle { width: 26px; height: 26px; border-radius: 50%; border: 2.5px solid #ffb3c1; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 14px; flex-shrink: 0; }
+    .check-row.done .check-circle { background: var(--pink); border-color: var(--pink); color: white; }
+    .check-delete { background: none; border: none; color: #ddd; font-size: 15px; cursor: pointer; margin-left: 8px; }
+    .check-delete:hover { color: var(--pink); }
+    .add-item-row { display: flex; gap: 8px; max-width: 400px; }
+    .add-item-row input { flex: 1; border: 1.5px solid #fbc2d6; border-radius: 10px; padding: 9px 12px; font-size: 13px; font-family: 'Noto Sans JP', sans-serif; outline: none; }
+    .add-item-row input:focus { border-color: var(--pink); }
+    .progress-bar-wrap { margin-bottom: 16px; }
+    .progress-text { font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+    .progress-bar { height: 10px; background: #fde8ec; border-radius: 999px; overflow: hidden; }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, #ff9a9e, #e85d75); border-radius: 999px; transition: width 0.4s ease; }
+
+    .bottom-nav { position: fixed; bottom: 0; left: 0; width: 100%; background: rgba(255,255,255,0.96); display: none; grid-template-columns: repeat(3,1fr); padding: 8px 0 12px; box-shadow: 0 -4px 20px rgba(0,0,0,0.08); }
+    .bottom-nav.active { display: grid; }
+    .nav-btn { border: none; background: transparent; font-size: 12px; color: #aaa; cursor: pointer; padding: 4px 0; }
+    .nav-btn span { display: block; font-size: 24px; margin-bottom: 2px; }
+    .nav-btn.active { color: var(--pink); font-weight: bold; }
+  </style>
+</head>
+<body>
+
+<div id="cover">
+  <div class="cover-card">
+    <h1 class="cover-title">たびの<br>しおり</h1>
+    <div class="cover-icon">✈️</div>
+    <label for="photoInput" class="photo-btn">📷 表紙写真を選ぶ</label>
+    <input type="file" id="photoInput" accept="image/*">
+    <p class="photo-text">選んだ写真が表紙背景になります</p>
+    <div class="trip-info">
+      <div class="trip-info-row">
+        <span>🗺</span>
+        <input id="coverDest" class="trip-info-input" value="仙台">
+      </div>
+      <div class="trip-info-row">
+        <span>📅</span>
+        <input id="coverDate" class="trip-info-input" value="2026年6月27日">
+      </div>
+    </div>
+    <button id="openBtn" class="open-btn">しおりを開く ✨</button>
+  </div>
+</div>
+
+<main id="main" class="app">
+  <div class="hero" id="hero">
+    <div class="hero-overlay"></div>
+    <div class="hero-btns">
+      <label class="hero-btn" for="heroBgInput">📷 背景を変更</label>
+      <button class="hero-btn" id="backToCoverBtn">🏠 表紙に戻る</button>
+    </div>
+    <input type="file" id="heroBgInput" accept="image/*">
+    <div class="hero-content">
+      <h1 id="heroTitle">仙台旅行のしおり</h1>
+      <p id="heroSub">仙台への旅</p>
+    </div>
+  </div>
+
+  <section id="top" class="section active">
+    <div class="card">
+      <div class="card-header">
+        <h2>旅行情報 ✈️</h2>
+        <button class="edit-toggle-btn" id="editInfoBtn">✏️ 編集</button>
+      </div>
+      <div class="info-view" id="infoView">
+        <div class="info-grid">
+          <div class="info-box"><div class="info-box-label">旅行名</div><div class="info-box-value" id="viewTitle">仙台旅行</div></div>
+          <div class="info-box"><div class="info-box-label">行き先</div><div class="info-box-value" id="viewDest">仙台</div></div>
+          <div class="info-box"><div class="info-box-label">日程</div><div class="info-box-value" id="viewDate">2026年6月27日</div></div>
+          <div class="info-box"><div class="info-box-label">宿泊</div><div class="info-box-value" id="viewHotel">日帰り</div></div>
+          <div class="info-box"><div class="info-box-label">交通</div><div class="info-box-value" id="viewTransport">新幹線</div></div>
+          <div class="info-box"><div class="info-box-label">人数</div><div class="info-box-value" id="viewMembers">2名</div></div>
+          <div class="info-box"><div class="info-box-label">予算</div><div class="info-box-value" id="viewBudget">¥50,000</div></div>
+          <div class="info-box"><div class="info-box-label">天気予報</div><div class="info-box-value" id="viewWeather">☀️ 晴れ予定</div></div>
+        </div>
+      </div>
+      <div class="info-edit" id="infoEdit">
+        <div class="info-grid">
+          <div class="info-box"><div class="info-box-label">旅行名</div><input class="info-box-input" id="editTitle"></div>
+          <div class="info-box"><div class="info-box-label">行き先</div><input class="info-box-input" id="editDest"></div>
+          <div class="info-box"><div class="info-box-label">日程</div><input class="info-box-input" id="editDate"></div>
+          <div class="info-box"><div class="info-box-label">宿泊</div><input class="info-box-input" id="editHotel"></div>
+          <div class="info-box"><div class="info-box-label">交通</div><input class="info-box-input" id="editTransport"></div>
+          <div class="info-box"><div class="info-box-label">人数</div><input class="info-box-input" id="editMembers"></div>
+          <div class="info-box"><div class="info-box-label">予算</div><input class="info-box-input" id="editBudget"></div>
+          <div class="info-box"><div class="info-box-label">天気予報</div><input class="info-box-input" id="editWeather"></div>
+        </div>
+        <button class="save-info-btn" id="saveInfoBtn">💾 保存</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="schedule" class="section">
+    <div class="card">
+      <h2 style="color:var(--pink);margin-bottom:16px;">スケジュール 📅</h2>
+      <div class="schedule-list" id="scheduleList"></div>
+      <button class="toggle-add-btn" id="toggleAddBtn">＋ 予定を追加</button>
+      <div class="add-schedule-form" id="addForm">
+        <div class="form-row">
+          <input type="time" id="newTime" style="flex:1">
+          <input type="text" id="newPlace" placeholder="場所・イベント名" style="flex:2">
+        </div>
+        <textarea id="newMemo" placeholder="メモ（任意）"></textarea>
+        <div class="form-row">
+          <button class="btn-pink" id="addScheduleBtn">追加</button>
+          <button class="btn-outline" id="cancelAddBtn">キャンセル</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="item" class="section">
+    <div class="card">
+      <h2 style="color:var(--pink);margin-bottom:16px;">持ち物チェック 🎒</h2>
+      <div class="progress-bar-wrap">
+        <div class="progress-text" id="progressText">0 / 0 完了</div>
+        <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+      </div>
+      <div class="checklist-grid" id="checkList"></div>
+      <div class="add-item-row">
+        <input type="text" id="newItemInput" placeholder="持ち物を追加...">
+        <button class="btn-pink" id="addItemBtn">追加</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<nav id="bottomNav" class="bottom-nav">
+  <button class="nav-btn active" data-target="top" data-img-key="heroImgTop"><span>🏠</span>TOP</button>
+  <button class="nav-btn" data-target="schedule" data-img-key="heroImgSchedule"><span>📅</span>予定</button>
+  <button class="nav-btn" data-target="item" data-img-key="heroImgItem"><span>🎒</span>持物</button>
+</nav>
+
+<script>
+var state = {
+  tripInfo: {
+    title: "仙台旅行", dest: "仙台",
+    date: "2026年6月27日", hotel: "日帰り",
+    transport: "新幹線", members: "2名",
+    budget: "¥50,000", weather: "☀️ 晴れ予定"
+  },
+  schedules: [
+    { id: 1, time: "09:00", place: "出発", memo: "チケット確認" },
+    { id: 2, time: "12:00", place: "仙台駅到着", memo: "牛タンランチ" },
+    { id: 3, time: "14:30", place: "伊達政宗像", memo: "青葉城址で写真" }
+  ],
+  items: [
+    { id: 1, label: "財布", done: false },
+    { id: 2, label: "充電器", done: false },
+    { id: 3, label: "モバイルバッテリー", done: false },
+    { id: 4, label: "着替え", done: false },
+    { id: 5, label: "カメラ", done: false }
+  ],
+  nextId: 10
+};
+
+function saveState() {
+  try { localStorage.setItem("tabi4", JSON.stringify(state)); } catch(e) {}
+}
+function loadState() {
+  try { var d = localStorage.getItem("tabi4"); if (d) state = JSON.parse(d); } catch(e) {}
+}
+loadState();
+
+var currentImgKey = "heroImgTop";
+
+function setHeroBg(url) {
+  var hh = document.getElementById("hero");
+  if (url) {
+    hh.style.backgroundImage = "linear-gradient(to top,rgba(0,0,0,0.5),rgba(0,0,0,0.1) 60%,transparent 100%),url('" + url + "')";
+    hh.style.backgroundSize = "cover";
+    hh.style.backgroundRepeat = "no-repeat";
+    hh.style.backgroundPosition = "center";
+    hh.style.backgroundColor = "";
+  } else {
+    hh.style.backgroundImage = "linear-gradient(135deg, #ff9a9e 0%, #fad0c4 60%, #fbc2eb 100%)";
+    hh.style.backgroundSize = "cover";
+    hh.style.backgroundRepeat = "";
+    hh.style.backgroundPosition = "center";
+    hh.style.backgroundColor = "";
+  }
+}
+
+function loadHeroBgForTab(imgKey) {
+  try { var url = localStorage.getItem(imgKey); setHeroBg(url || ""); } catch(e) {}
+}
+
+function renderTripInfo() {
+  var t = state.tripInfo;
+  document.getElementById("viewTitle").textContent = t.title;
+  document.getElementById("viewDest").textContent = t.dest;
+  document.getElementById("viewDate").textContent = t.date;
+  document.getElementById("viewHotel").textContent = t.hotel;
+  document.getElementById("viewTransport").textContent = t.transport;
+  document.getElementById("viewMembers").textContent = t.members;
+  document.getElementById("viewBudget").textContent = t.budget;
+  document.getElementById("viewWeather").textContent = t.weather;
+  document.getElementById("heroTitle").textContent = t.title + "のしおり";
+  document.getElementById("heroSub").textContent = t.dest + "への旅";
+  document.getElementById("coverDest").value = t.dest;
+  document.getElementById("coverDate").value = t.date;
+}
+renderTripInfo();
+
+document.getElementById("openBtn").onclick = function() {
+  document.getElementById("cover").style.display = "none";
+  document.getElementById("main").classList.add("active");
+  document.getElementById("bottomNav").classList.add("active");
+  loadHeroBgForTab(currentImgKey);
+};
+
+document.getElementById("backToCoverBtn").onclick = function() {
+  document.getElementById("cover").style.display = "flex";
+  document.getElementById("main").classList.remove("active");
+  document.getElementById("bottomNav").classList.remove("active");
+};
+
+try {
+  var ci = localStorage.getItem("coverImg");
+  if (ci) document.getElementById("cover").style.backgroundImage =
+    "linear-gradient(rgba(0,0,0,0.1),rgba(0,0,0,0.28)),url('" + ci + "')";
+} catch(e) {}
+document.getElementById("photoInput").onchange = function() {
+  var file = this.files[0]; if (!file) return;
+  var r = new FileReader();
+  r.onload = function(e) {
+    document.getElementById("cover").style.backgroundImage =
+      "linear-gradient(rgba(0,0,0,0.1),rgba(0,0,0,0.28)),url('" + e.target.result + "')";
+    try { localStorage.setItem("coverImg", e.target.result); } catch(ex) {}
+  };
+  r.readAsDataURL(file);
+};
+
+document.getElementById("heroBgInput").onchange = function() {
+  var file = this.files[0]; if (!file) return;
+  var r = new FileReader();
+  r.onload = function(e) {
+    setHeroBg(e.target.result);
+    try { localStorage.setItem(currentImgKey, e.target.result); } catch(ex) {}
+  };
+  r.readAsDataURL(file);
+};
+
+var navBtns = document.querySelectorAll(".nav-btn");
+var sections = document.querySelectorAll(".section");
+for (var ni = 0; ni < navBtns.length; ni++) {
+  (function(btn) {
+    btn.onclick = function() {
+      for (var j = 0; j < navBtns.length; j++) navBtns[j].classList.remove("active");
+      for (var j = 0; j < sections.length; j++) sections[j].classList.remove("active");
+      btn.classList.add("active");
+      var target = btn.getAttribute("data-target");
+      currentImgKey = btn.getAttribute("data-img-key");
+      document.getElementById(target).classList.add("active");
+      loadHeroBgForTab(currentImgKey);
+      if (target === "item") renderChecklist();
+      if (target === "schedule") renderSchedule();
+    };
+  })(navBtns[ni]);
+}
+
+var isEditing = false;
+document.getElementById("editInfoBtn").onclick = function() {
+  isEditing = !isEditing;
+  if (isEditing) {
+    var t = state.tripInfo;
+    document.getElementById("editTitle").value = t.title;
+    document.getElementById("editDest").value = t.dest;
+    document.getElementById("editDate").value = t.date;
+    document.getElementById("editHotel").value = t.hotel;
+    document.getElementById("editTransport").value = t.transport;
+    document.getElementById("editMembers").value = t.members;
+    document.getElementById("editBudget").value = t.budget;
+    document.getElementById("editWeather").value = t.weather;
+    document.getElementById("infoView").classList.add("hidden");
+    document.getElementById("infoEdit").classList.add("active");
+    this.textContent = "✕ キャンセル";
+  } else {
+    document.getElementById("infoView").classList.remove("hidden");
+    document.getElementById("infoEdit").classList.remove("active");
+    this.textContent = "✏️ 編集";
+  }
+};
+document.getElementById("saveInfoBtn").onclick = function() {
+  state.tripInfo = {
+    title: document.getElementById("editTitle").value,
+    dest: document.getElementById("editDest").value,
+    date: document.getElementById("editDate").value,
+    hotel: document.getElementById("editHotel").value,
+    transport: document.getElementById("editTransport").value,
+    members: document.getElementById("editMembers").value,
+    budget: document.getElementById("editBudget").value,
+    weather: document.getElementById("editWeather").value
+  };
+  saveState(); renderTripInfo();
+  isEditing = false;
+  document.getElementById("infoView").classList.remove("hidden");
+  document.getElementById("infoEdit").classList.remove("active");
+  document.getElementById("editInfoBtn").textContent = "✏️ 編集";
+};
+
+// スケジュール
+function renderSchedule() {
+  var list = document.getElementById("scheduleList");
+  list.innerHTML = "";
+  var sorted = state.schedules.slice().sort(function(a,b){ return a.time > b.time ? 1 : -1; });
+  for (var i = 0; i < sorted.length; i++) {
+    (function(item) {
+      var el = document.createElement("div");
+      el.className = "timeline-item";
+      el.innerHTML =
+        '<div class="timeline-item-view">' +
+          '<div class="time-col"><div class="time">' + item.time + '</div></div>' +
+          '<div style="flex:1"><div class="place">' + item.place + '</div>' +
+          (item.memo ? '<div class="memo">' + item.memo + '</div>' : '') + '</div>' +
+        '</div>' +
+        '<div class="timeline-item-edit">' +
+          '<input type="time" class="timeline-edit-input edit-time-input" value="' + item.time + '">' +
+          '<input type="text" class="timeline-edit-input edit-place-input" value="' + item.place + '" placeholder="場所・イベント名">' +
+          '<input type="text" class="timeline-edit-input edit-memo-input" value="' + (item.memo || "") + '" placeholder="メモ（任意）">' +
+          '<div style="display:flex;gap:8px;">' +
+            '<button class="edit-save-btn">💾 保存</button>' +
+            '<button class="edit-cancel-btn">キャンセル</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="item-btns">' +
+          '<button class="edit-btn" title="編集">✏️</button>' +
+          '<button class="del-btn" title="削除">✕</button>' +
+        '</div>';
+
+      el.querySelector(".edit-btn").onclick = function() {
+        el.classList.add("editing");
+      };
+      el.querySelector(".edit-cancel-btn").onclick = function() {
+        el.classList.remove("editing");
+      };
+      el.querySelector(".edit-save-btn").onclick = function() {
+        item.time = el.querySelector(".edit-time-input").value || item.time;
+        item.place = el.querySelector(".edit-place-input").value.trim() || item.place;
+        item.memo = el.querySelector(".edit-memo-input").value.trim();
+        saveState(); renderSchedule();
+      };
+      el.querySelector(".del-btn").onclick = function() {
+        state.schedules = state.schedules.filter(function(x){ return x.id !== item.id; });
+        saveState(); renderSchedule();
+      };
+      list.appendChild(el);
+    })(sorted[i]);
+  }
+}
+renderSchedule();
+
+document.getElementById("toggleAddBtn").onclick = function() {
+  document.getElementById("addForm").classList.toggle("open");
+};
+document.getElementById("cancelAddBtn").onclick = function() {
+  document.getElementById("addForm").classList.remove("open");
+};
+document.getElementById("addScheduleBtn").onclick = function() {
+  var time = document.getElementById("newTime").value || "00:00";
+  var place = document.getElementById("newPlace").value.trim();
+  var memo = document.getElementById("newMemo").value.trim();
+  if (!place) return;
+  state.schedules.push({ id: state.nextId++, time: time, place: place, memo: memo });
+  document.getElementById("newTime").value = "";
+  document.getElementById("newPlace").value = "";
+  document.getElementById("newMemo").value = "";
+  document.getElementById("addForm").classList.remove("open");
+  saveState(); renderSchedule();
+};
+
+function renderChecklist() {
+  var list = document.getElementById("checkList");
+  list.innerHTML = "";
+  for (var i = 0; i < state.items.length; i++) {
+    (function(item) {
+      var row = document.createElement("div");
+      row.className = "check-row" + (item.done ? " done" : "");
+      row.innerHTML =
+        '<span class="check-label">' + item.label + '</span>' +
+        '<div style="display:flex;align-items:center;gap:4px">' +
+        '<div class="check-circle">' + (item.done ? "✓" : "") + '</div>' +
+        '<button class="check-delete">✕</button></div>';
+      row.querySelector(".check-circle").onclick = function() {
+        item.done = !item.done; saveState(); renderChecklist();
+      };
+      row.querySelector(".check-delete").onclick = function() {
+        state.items = state.items.filter(function(x){ return x.id !== item.id; });
+        saveState(); renderChecklist();
+      };
+      list.appendChild(row);
+    })(state.items[i]);
+  }
+  var total = state.items.length;
+  var done = state.items.filter(function(i){ return i.done; }).length;
+  document.getElementById("progressText").textContent = done + " / " + total + " 完了";
+  document.getElementById("progressFill").style.width = total ? (done/total*100) + "%" : "0%";
+}
+renderChecklist();
+
+document.getElementById("addItemBtn").onclick = function() {
+  var val = document.getElementById("newItemInput").value.trim();
+  if (!val) return;
+  state.items.push({ id: state.nextId++, label: val, done: false });
+  document.getElementById("newItemInput").value = "";
+  saveState(); renderChecklist();
+};
+document.getElementById("newItemInput").onkeydown = function(e) {
+  if (e.key === "Enter") document.getElementById("addItemBtn").onclick();
+};
+</script>
+</body>
+</html>
